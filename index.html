@@ -2,7 +2,7 @@
 <html lang="es">
 
 <head>
-    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!--logo-->
     <link rel="shortcut icon" href="MEDIA/Medio-logo.webp" type="image/x-icon">
@@ -16,13 +16,17 @@
 <body>
     <!--Barra de navegacion-->
     <header class="navbar">
-        <a><img id="logoPrincipal" class="logo" src="MEDIA/Log-super-plaza-venezuela_2.webp" width="200px"alt="SUPER PLAZA VENEZUELA"></a>
+        <a><img id="logoPrincipal" class="logo" src="MEDIA/Log-super-plaza-venezuela_2.webp" width="200px"
+                alt="SUPER PLAZA VENEZUELA"></a>
         <div class="acciones">
             <a class="ingresar" href="numberAleatorio.html" target="_blank">
                 <i class="fa-solid fa-shuffle"></i> Números Aleatorios
             </a>
             <a class="ingresar" href="#containerHelp">
                 <i class="fa-solid fa-circle-question"></i> Ayuda
+            </a>
+            <a class="ingresar" href="#redes">
+                <i class="fa-solid fa-retweet"></i> Redes
             </a>
             <button class="tema" id="darkModeToggle">
 
@@ -52,7 +56,8 @@
 
                 <div class="form-group">
                     <label for="participantsInput"><i class="fa-solid fa-users"></i> Participantes</label>
-                    <textarea id="participantsInput" rows="4" style="resize: none; " placeholder="Ingresa los nombres de los participantes, uno por línea"></textarea>
+                    <textarea id="participantsInput" rows="4" style="resize: none; "
+                        placeholder="Ingresa los nombres de los participantes, uno por línea"></textarea>
                     <button class="verMas" id="VerMas" style="display:none;" onclick="app.verMas()">Ver 100 mas</button>
                     <div id="participantsSummary" class="participants-summary hidden"></div>
                 </div>
@@ -64,7 +69,8 @@
                         </button>
                         <input type="file" id="fileInput" accept=".txt,.csv">
                     </div>
-                    <button class="btn btn-secondary" id="clearBtn"><i class="fa-solid fa-eraser"></i> Limpiar todo</button>
+                    <button class="btn btn-secondary" id="clearBtn"><i class="fa-solid fa-eraser"></i> Limpiar
+                        todo</button>
                     <button class="btn btn-success" id="startBtn"><i class="fa-solid fa-play"></i> Comenzar</button>
                 </div>
                 <div id="mensajeImportacion"></div>
@@ -87,6 +93,25 @@
         </div>
     </section>
 
+    <!--redes-->
+    <section id="redes" class="redes-section">
+        <h2 class="redes-title"><i class="fa-solid fa-retweet"></i> Nuestras Redes</h2>
+
+        <div class="redes-container">
+            <a class="redes-card instagram" href="https://www.instagram.com/superplazavenezuela/" target="_blank">
+                <i class="fa-brands fa-instagram"></i>
+            </a>
+
+            <a class="redes-card whatsapp" href="https://api.whatsapp.com/send?phone=%2B18095753854&fbclid=IwY2xjawObz5NleHRuA2FlbQIxMABicmlkETEza29WSTRFSDNPeXVxbkZlc3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHpfJERss3-2omExPbCZjz3qi9xXpuPuCfk-e0SnOokZKXnim1oCERwFx8iCP_aem_yusYgGVgyb4GZqP5Y1eRAQ" target="_blank">
+                <i class="fa-brands fa-whatsapp"></i>
+            </a>
+            
+            <a class="redes-card facebook" href="https://web.facebook.com/superplazavenezuela/?_rdc=1&_rdr#" target="_blank">
+                <i class="fa-brands fa-facebook"></i>
+            </a>
+        </div>
+    </section>
+
     <!--footer-->
     <footer id="footerPage" class="footer">
         <div class="footer-contenido">
@@ -103,16 +128,18 @@
                 <h4>Redes Sociales</h4>
                 <ul>
                     <li class="ins">
-                        <a href="https://www.instagram.com/angelpj007/" target="_blank">Instagram</a>
+                        <a href="https://www.instagram.com/angelpj007/" target="_blank">
+                            <i class="fa-brands fa-instagram"></i> Instagram</a>
                     </li>
-                    <li id="numberPhone1">809-575-3854
+                    <li id="numberPhone1"><i class="fa-solid fa-phone"></i> 809-575-3854
                         <span class="copy-msg" style="display: none; color: #0B6938; margin-left: 10px;"></span>
                     </li>
-                    <li id="numberPhone2">829-745-2433
+                    <li id="numberPhone2"><i class="fa-solid fa-phone"></i> 829-745-2433
                         <span class="copy-msg" style="display: none; color: #0B6938; margin-left: 10px;"></span>
                     </li>
                     <li class="ins">
-                        <a href="https://maps.app.goo.gl/syGxfdKwZaqkD4sG6" target="_blank">Avenida Estrella Sadhala,
+                        <a href="https://maps.app.goo.gl/syGxfdKwZaqkD4sG6" target="_blank">
+                            <i class="fa-solid fa-location-dot"></i> Avenida Estrella Sadhala,
                             Santiago, Dominican Republic 51000</a>
                     </li>
                 </ul>
@@ -126,7 +153,7 @@
             </div>
         </div>
         <div class="footer-copy">
-            <p>&copy; Super Plaza Venezuela. Todos los derechos reservados.</p>
+            <p>&copy; Angel AT (angelpj007). Todos los derechos reservados.</p>
         </div>
     </footer>
 
@@ -241,20 +268,28 @@
             </div>
 
             <div class="sorteo-controls">
-                <button class="btn btn-large btn-success" id="startSorteoBtn"><i class="fa-solid fa-play"></i> Comenzar Sorteo</button>
-                <button class="btn btn-large btn-danger hidden" id="stopSorteoBtn"><i class="fa-solid fa-stop"></i> Detener</button>
-                <button id="proxParticipant" class="btn hidden"> <i class="fa-brands fa-stack-overflow"></i> Proximo participante</button><br>
-                <button class="btn" id="addGanador"><i class="fa-solid fa-plus"></i> Añadir ganador</button><!--Anado un gandor y me deje hacer el sorteo-->
+                <button class="btn btn-large btn-success" id="startSorteoBtn"><i class="fa-solid fa-play"></i> Comenzar
+                    Sorteo</button>
+                <button class="btn btn-large btn-danger hidden" id="stopSorteoBtn"><i class="fa-solid fa-stop"></i>
+                    Detener</button>
+                <button id="proxParticipant" class="btn hidden"> <i class="fa-brands fa-stack-overflow"></i> Proximo
+                    participante</button><br>
+                <button class="btn" id="addGanador"><i class="fa-solid fa-plus"></i> Añadir
+                    ganador</button><!--Anado un gandor y me deje hacer el sorteo-->
             </div>
-            
+
             <div class="resultados hidden" id="resultados">
                 <h2><i class="fa-solid fa-trophy"></i> Resultados del Sorteo</h2>
                 <div id="resultadosList"></div>
                 <div style="text-align: center; margin-top: 30px;">
-                    <button class="btn" id="compartir"><i class="fa-solid fa-share"></i> Compartir</button> <!--Boton manda a otra pagina para descargar imagen de los resultados como AppSorteos-->
-                    <button class="btn" id="exportResults"><i class="fa-solid fa-download"></i> Exportar Resultados</button><br>
-                    <!--<button class="btn btn-large hidden" id="openConfig"><i class="fa-solid fa-gear"></i> Reconfigurar Sorteo</button>--> <!--Abre la configuracion para reconfigurar mas ganadores o otros premios, etc...-->
-                    <button class="btn btn-large hidden" id="newSorteoBtn"><i class="fa-solid fa-rotate-right"></i> Nuevo sorteo</button><br>
+                    <button class="btn" id="compartir"><i class="fa-solid fa-share"></i> Compartir</button>
+                    <!--Boton manda a otra pagina para descargar imagen de los resultados como AppSorteos-->
+                    <button class="btn" id="exportResults"><i class="fa-solid fa-download"></i> Exportar
+                        Resultados</button><br>
+                    <!--<button class="btn btn-large hidden" id="openConfig"><i class="fa-solid fa-gear"></i> Reconfigurar Sorteo</button>-->
+                    <!--Abre la configuracion para reconfigurar mas ganadores o otros premios, etc...-->
+                    <button class="btn btn-large hidden" id="newSorteoBtn"><i class="fa-solid fa-rotate-right"></i>
+                        Nuevo sorteo</button><br>
                 </div>
             </div>
         </div>
@@ -297,6 +332,7 @@
     <script src="JS/script.js"></script>
     <!--Dark mode-->
     <script>
+        console.log("Tema actual: light");
         const toggleBtn = document.getElementById("darkModeToggle");
         const body = document.body;
         const logoPrincipal = document.getElementById("logoPrincipal");
@@ -317,8 +353,8 @@
         toggleBtn.addEventListener("click", () => {
             const currentTheme = body.getAttribute("data-theme");
 
-            console.log("Tema actual:", currentTheme);
             if (currentTheme === "light") {
+                console.log("Tema actual: dark");
 
                 body.setAttribute("data-theme", "dark");
 
@@ -335,6 +371,8 @@
                     logoSorteo.src = "MEDIA/logo-blanco.webp";
                 }
             } else {
+                console.log("Tema actual: light");
+
                 body.setAttribute("data-theme", "light");
 
                 // cambiar ícono a luna

@@ -52,12 +52,21 @@ function updateSorteoDetails() {
     document.getElementById('sorteoTipo').textContent = sorteoData.tipo || 'Listado de Nombres';
 
     const winnersList = document.getElementById('winnersList');
-    winnersList.innerHTML = sorteoData.ganadores.map((ganador, index) => `
-        <li class="winner-item">
-            <span class="winner-number">${index + 1}.</span>
-            <span class="winner-name">${ganador.nombre}</span>
-        </li>
-    `).join('');
+    winnersList.innerHTML = sorteoData.ganadores.map((ganador, index) => {
+        const codigoHTML = ganador.codigo ? 
+            `<span style="color: #666; font-size: 0.85em; display: block; margin-top: 2px;">${ganador.codigo}</span>` : 
+            '';
+        
+        return `
+            <li class="winner-item">
+                <span class="winner-number">${index + 1}.</span>
+                <span class="winner-name">
+                    ${ganador.nombre}
+                    ${codigoHTML}
+                </span>
+            </li>
+        `;
+    }).join('');
 }
 
 function generateImage() {
@@ -187,7 +196,6 @@ function drawWinnersDoubleColumn(ctx, config, canvas) {
 }
 
 function drawWinnerItem(ctx, ganador, config, centerX, yPosition, itemWidth) {
-
     // Posición izquierda donde irá la estrella
     const starX = centerX - (itemWidth / 2) + config.starSize;
     const starY = yPosition;
@@ -206,16 +214,17 @@ function drawWinnerItem(ctx, ganador, config, centerX, yPosition, itemWidth) {
     ctx.shadowOffsetY = 0;
 
     // Posicionar texto a la derecha de la estrella
+    const textX = starX + config.starSize * 1.8;
+    const maxWidth = itemWidth - (config.starSize * 3);
+
+    // NOMBRE (línea principal)
     ctx.fillStyle = 'white';
     ctx.font = `bold ${config.winnerFontSize}px Arial`;
     ctx.textAlign = 'left';
 
-    const textX = starX + config.starSize * 1.8;
-    const textY = starY + config.winnerFontSize / 2;
-
     let displayText = ganador.nombre;
-    const maxWidth = itemWidth - (config.starSize * 3);
-
+    
+    // Ajustar tamaño si es muy largo
     if (ctx.measureText(displayText).width > maxWidth) {
         let fontSize = config.winnerFontSize;
         while (ctx.measureText(displayText).width > maxWidth && fontSize > 16) {
@@ -230,45 +239,50 @@ function drawWinnerItem(ctx, ganador, config, centerX, yPosition, itemWidth) {
         }
     }
 
-    ctx.fillText(displayText, textX, textY);
-}
+    const nameY = starY + config.winnerFontSize / 3;
+    ctx.fillText(displayText, textX, nameY);
 
+    // CÓDIGO (línea secundaria debajo del nombre)
+    if (ganador.codigo && ganador.codigo.trim() !== '') {
+        const codigoFontSize = Math.round(config.winnerFontSize * 0.9);
+        ctx.font = `700 ${codigoFontSize}px Arial`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        
+        const codigoY = nameY + codigoFontSize + 8;
+        ctx.fillText(ganador.codigo, textX, codigoY);
+    }
+}
 
 function calculateLayout(numGanadores, useDoubleColumn) {
     const canvasWidth = 1080;
 
-    // Factor de escala más agresivo para llenar mejor el espacio
     const scaleFactor = Math.max(0.65, 1 - (numGanadores - 1) * 0.025);
 
-    // Tamaños de encabezado más grandes
     const titleSize = Math.max(45, Math.round(65 * scaleFactor));
     const ganadoresSize = Math.max(70, Math.round(110 * scaleFactor));
 
-    // Tamaños de items de ganadores
     let starSize, winnerFontSize, itemSpacing, itemWidth;
 
     if (useDoubleColumn) {
-        // Diseño de 2 columnas - aumentar tamaños
         starSize = Math.max(15, Math.round(40 * scaleFactor));
         winnerFontSize = Math.max(34, Math.round(38 * scaleFactor));
-        itemSpacing = Math.max(240, Math.round(180 * scaleFactor));
-        itemWidth = canvasWidth * 0.42; // Ancho de cada columna
+        // Aumentar espacio para acomodar código
+        itemSpacing = Math.max(260, Math.round(200 * scaleFactor));
+        itemWidth = canvasWidth * 0.42;
     } else {
-        // Diseño de 1 columna
         starSize = Math.max(55, Math.round(85 * scaleFactor));
         winnerFontSize = Math.max(45, Math.round(45 * scaleFactor));
-        itemSpacing = Math.max(210, Math.round(290 * scaleFactor));
+        // Aumentar espacio para acomodar código
+        itemSpacing = Math.max(240, Math.round(320 * scaleFactor));
         itemWidth = canvasWidth * 0.8;
     }
 
     const textOffset = Math.round(starSize * 0.75);
 
-    // Calcular posiciones Y con mejor distribución
     const titleY = 160;
     const ganadoresY = titleY + 150;
     const winnersStartY = ganadoresY + 120;
 
-    // Calcular altura total necesaria
     const rowsNeeded = useDoubleColumn ? Math.ceil(numGanadores / 2) : numGanadores;
     const totalWinnersHeight = rowsNeeded * itemSpacing;
     const footerSpace = 220;

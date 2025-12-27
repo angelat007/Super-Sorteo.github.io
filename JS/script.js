@@ -3,9 +3,10 @@ class SorteoApp {
     constructor() {
         this.currentWinnerIndex = 0;
         this.totalWinners = 1;
-        this.totalAlternates = 0; // 👈 NUEVO
+        this.totalAlternates = 0;
         this.participants = [];
-        this.allParticipants = []; // 👈 NUEVO: Guardamos la lista original
+        this.allParticipants = [];
+        this.originalParticipantsCount = 0; // 👈 NUEVO: Total original importado
         this.winners = [];
         this.alternates = [];
         this.prizes = [];
@@ -163,8 +164,10 @@ class SorteoApp {
 
         document.getElementById('premioNuevoModal').classList.remove('show');
 
-        // Guardar premio en lista / si no coloca premio se muestra nada / vacío
-        this.prizes.push(premio !== "" ? premio : "");
+        // Guardar premio en la posición correcta (índice actual de ganadores)
+        // Si ya hay premios definidos, agregar al final; si no, crear en la posición exacta
+        const premioIndex = this.winners.length; // índice del próximo ganador
+        this.prizes[premioIndex] = premio !== "" ? premio : "";
 
         // Añadir un nuevo ganador
         this.realAddGanador();
@@ -177,7 +180,11 @@ class SorteoApp {
 
         const reader = new FileReader();
         reader.onload = (e) => {
-            const content = e.target.result;
+            let content = e.target.result;
+
+            // Corregir caracteres mal codificados que representan Ñ
+            content = this.fixEncodingIssues(content);
+
             this.parseParticipants(content, file.name);
 
             // Mostrar solo un preview de las primeras líneas
@@ -189,32 +196,93 @@ class SorteoApp {
     // Renderizar vista previa de participantes
     renderParticipantsPreview() {
         const textarea = document.getElementById('participantsInput');
-        const maxLines = 500;
-
+        const maxLines = 10000;
+        
         // Array para almacenar los participantes ya mostrados
         this.shownParticipants = [];
-
-        // Obtener 500 participantes aleatorios
+        
+        // Obtener 10000 participantes aleatorios
         const randomSelection = this.getRandomParticipants(maxLines);
         this.shownParticipants.push(...randomSelection);
-
+        
         const preview = randomSelection
             .map(p => p.name)
             .join('\n');
-
-        textarea.value = preview;
-
-        // Texto para avisar que se cargaron más
-        const summary = document.getElementById('participantsSummary');
-        if (summary) {
+            
+            textarea.value = preview;
+            
+            // Texto para avisar que se cargaron más
+            const summary = document.getElementById('participantsSummary');
+            if (summary) {
             summary.innerHTML = `
-            Mostrando ${Math.min(maxLines, this.participants.length)} participantes (por optimización).
-        `;
+            Mostrando ${Math.min(maxLines, this.participants.length)} participantes de ${this.participants.length} totales.
+            `;
             summary.style.display = "block";
         }
-
+        
         // Mostrar botón "Ver más" si hay más participantes
         this.toggleVerMas();
+    }
+    
+    // Función para parsear participantes desde el contenido del archivo
+    parseParticipants(content, filename) {
+        const tempParticipants = [];
+        const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
+
+        lines.forEach((line, index) => {
+            let columns;
+            if (line.includes('\t')) {
+                columns = line.split('\t', 2);
+            } else {
+                columns = line.split(',', 2);
+            }
+
+            const codigo = (columns[0] || '').trim().replace(/(^"|"$)/g, '');
+            const nombreCol = (columns[1] || '').trim().replace(/(^"|"$)/g, '');
+            const displayName = nombreCol ? `${codigo}\t${nombreCol}` : codigo || nombreCol;
+
+            if (displayName) {
+                tempParticipants.push({ id: Date.now() + index, name: displayName });
+            }
+        });
+
+        this.participants = tempParticipants;
+        
+        // 👇 GUARDAR EL TOTAL ORIGINAL IMPORTADO
+        this.originalParticipantsCount = tempParticipants.length;
+
+        this.visibleCount = 100;
+        this.mostrarPrimeros();
+
+        document.getElementById("participantsCount").textContent =
+            `${this.participants.length.toLocaleString()} participantes cargados`;
+
+    }
+    
+    // Función para corregir problemas de codificación
+    fixEncodingIssues(text) {
+        // Reemplazar caracteres mal codificados por Ñ/ñ
+        // Detectar si el caracter problemático está en mayúscula o minúscula según el contexto
+        return text
+            .replace(/�/g, (match, offset, string) => {
+                // Si el caracter anterior es mayúscula o es inicio de palabra, usar Ñ
+                if (offset === 0 || /[^a-záéíóú]/.test(string[offset - 1])) {
+                    return 'Ñ';
+                }
+                return 'ñ';
+            })
+            .replace(/¥/g, (match, offset, string) => {
+                if (offset === 0 || /[^a-záéíóú]/.test(string[offset - 1])) {
+                    return 'Ñ';
+                }
+                return 'ñ';
+            })
+            .replace(/¤/g, (match, offset, string) => {
+                if (offset === 0 || /[^a-záéíóú]/.test(string[offset - 1])) {
+                    return 'Ñ';
+                }
+                return 'ñ';
+            });
     }
 
     // Obtener participantes aleatorios sin repetir los ya mostrados
@@ -291,43 +359,12 @@ class SorteoApp {
         }
     }
 
-    // Función para parsear participantes desde el contenido del archivo
-    parseParticipants(content, filename) {
-        const tempParticipants = [];
-        const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
-
-        lines.forEach((line, index) => {
-            let columns;
-            if (line.includes('\t')) {
-                columns = line.split('\t', 2);
-            } else {
-                columns = line.split(',', 2);
-            }
-
-            const codigo = (columns[0] || '').trim().replace(/(^"|"$)/g, '');
-            const nombreCol = (columns[1] || '').trim().replace(/(^"|"$)/g, '');
-            const displayName = nombreCol ? `${codigo}\t${nombreCol}` : codigo || nombreCol;
-
-            if (displayName) {
-                tempParticipants.push({ id: Date.now() + index, name: displayName });
-            }
-        });
-
-        this.participants = tempParticipants;
-
-        this.visibleCount = 100;
-        this.mostrarPrimeros();
-
-        document.getElementById("participantsCount").textContent =
-            `${this.participants.length.toLocaleString()} participantes cargados`;
-
-    }
-
     // Función para limpiar todos los datos
     clearAll() {
         document.getElementById('participantsInput').value = '';
         document.getElementById('fileInput').value = '';
         this.participants = [];
+        this.originalParticipantsCount = 0; // 👈 RESETEAR contador original
         this.visibleCount = 100;
 
         // Ocultar el mensaje de resumen
@@ -358,7 +395,6 @@ class SorteoApp {
         const textareaContent = document.getElementById('participantsInput').value;
         this.parseParticipantsFromTextarea(textareaContent);
 
-        console.log('Participantes encontrados:', this.participants.length);
 
         if (this.participants.length === 0) {
             alert('Debes ingresar al menos un participante');
@@ -387,16 +423,19 @@ class SorteoApp {
             const trimmedLine = line.trim();
             if (trimmedLine) {
                 let displayName;
+
                 if (trimmedLine.includes('\t')) {
                     const parts = trimmedLine.split('\t', 2);
                     const codigo = (parts[0] || '').trim();
                     const nombre = (parts[1] || '').trim();
                     displayName = nombre ? `${codigo}\t${nombre}` : codigo;
+
                 } else if (trimmedLine.includes(',')) {
                     const parts = trimmedLine.split(',', 2);
                     const codigo = (parts[0] || '').trim().replace(/(^"|"$)/g, '');
                     const nombre = (parts[1] || '').trim().replace(/(^"|"$)/g, '');
                     displayName = nombre ? `${codigo}\t${nombre}` : codigo;
+
                 } else {
                     displayName = trimmedLine;
                 }
@@ -410,6 +449,7 @@ class SorteoApp {
             }
         });
 
+        this.participants = tempParticipants;
     }
 
     // Función para ocultar el modal de configuración
@@ -428,7 +468,7 @@ class SorteoApp {
         }
 
         this.totalWinners = winnersCount;
-        this.totalAlternates = alternatesCount; // 👈 NUEVO
+        this.totalAlternates = alternatesCount;
         this.currentWinnerIndex = 0;
         this.duration = (parseInt(document.getElementById('duration').value) || 5) * 1000;
         this.animationType = document.getElementById('animationType').value;
@@ -440,8 +480,14 @@ class SorteoApp {
         const prizesText = prizesInput ? prizesInput.value : '';
         this.prizes = prizesText.split('\n').filter(p => p.trim()).slice(0, winnersCount);
 
-        // 👇 NUEVO: Guardamos copia de participantes originales
+        // 👇 Guardamos copia de participantes originales
         this.allParticipants = [...this.participants];
+        
+        // 👇 Si no se ha guardado el total original, guardarlo ahora
+        if (this.originalParticipantsCount === 0) {
+            this.originalParticipantsCount = this.participants.length;
+        }
+        
         this.winners = [];
         this.alternates = [];
 
@@ -454,6 +500,7 @@ class SorteoApp {
         document.getElementById('mainPage').classList.add('hidden');
         document.getElementById('containerHelp').classList.add('hidden');
         document.getElementById('footerPage').classList.add('hidden');
+        document.getElementById('redes').classList.add('hidden');
         document.getElementById('sorteoPage').classList.add('show');
 
         document.getElementById('sorteoTitleDisplay').textContent = this.sorteoTitle;
@@ -465,7 +512,10 @@ class SorteoApp {
         document.getElementById('footerPage').classList.remove('hidden');
         document.getElementById('mainPage').classList.remove('hidden');
         document.getElementById('containerHelp').classList.remove('hidden');
-        this.resetSorteo();
+        document.getElementById('redes').classList.remove('hidden');
+        //resetar consola
+        console.clear();
+        console.log('Tema actual: light');
     }
 
     // Función para actualizar colores
@@ -492,17 +542,16 @@ class SorteoApp {
 
     // Iniciar sorteo
     startSorteo() {
-        console.log('Iniciando sorteo con', this.participants.length, 'participantes');
         this.isRunning = true;
         this.currentNames = [...this.participants];
 
         // Ocultar/mostrar botones
         document.getElementById('startSorteoBtn').classList.add('hidden');
+        document.getElementById('newSorteoBtn').classList.add('hidden');
+        document.getElementById('proxParticipant').classList.add('hidden');
         document.getElementById('addGanador').classList.remove('hidden');
         document.getElementById('stopSorteoBtn').classList.remove('hidden');
         document.getElementById('progressBar').classList.remove('hidden');
-        document.getElementById('proxParticipant').classList.add('hidden');
-        document.getElementById('newSorteoBtn').classList.add('hidden');
         //document.getElementById('openConfig').classList.add('hidden');
 
         // Ver qué animación está seleccionada
@@ -535,12 +584,95 @@ class SorteoApp {
         const animationType = document.getElementById('animationType').value;
 
         if (animationType === 'ruleta') {
-            this.runRuletaAnimation();
+            this.runRuletaAnimation(); // Ruleta de la fortuna
         } else if (animationType === 'regresiva') {
-            this.runCountdownAnimation();
+            this.runCountdownAnimation(); // Cuenta regresiva
         } else {
-            this.runSorteoAnimation();
+            this.runSorteoAnimation(); // Nombres giratorios
         }
+    }
+
+    // Finalizar sorteo con TODOS los ganadores (para Cuenta Regresiva)
+    finishSorteoMultiple() {
+        clearInterval(this.sorteoInterval);
+        this.isRunning = false;
+
+        const alreadySelectedIds = new Set([
+            ...this.winners.map(w => w.id),
+            ...this.alternates.map(a => a.id)
+        ]);
+
+        const available = this.participants.filter(p => !alreadySelectedIds.has(p.id));
+
+        if (available.length === 0) {
+            const displayEmpty = document.getElementById('sorteoDisplay');
+            displayEmpty.innerHTML = `<div class="ganador">No hay participantes disponibles</div>`;
+            document.getElementById('stopSorteoBtn').classList.add('hidden');
+            document.getElementById('progressBar').classList.add('hidden');
+            document.getElementById('addGanador').classList.remove('hidden');
+            return;
+        }
+
+        // Seleccionar TODOS los ganadores restantes de una vez
+        const ganadoresRestantes = this.totalWinners - this.currentWinnerIndex;
+        const shuffled = [...available].sort(() => Math.random() - 0.5);
+        const nuevosGanadores = shuffled.slice(0, Math.min(ganadoresRestantes, available.length));
+
+        // Agregar todos los ganadores
+        nuevosGanadores.forEach(winner => {
+            if (!this.winners.some(w => w.id === winner.id)) {
+                this.winners.push(winner);
+            }
+        });
+
+        // Calcular suplentes
+        const suplentesAsignados = this.alternates.length;
+        const suplentesRestantes = Math.max(0, this.totalAlternates - suplentesAsignados);
+
+        if (suplentesRestantes > 0) {
+            const remainingCandidates = this.participants.filter(p =>
+                !nuevosGanadores.some(w => w.id === p.id) &&
+                !this.alternates.some(a => a.id === p.id) &&
+                !this.winners.some(w => w.id === p.id)
+            );
+
+            for (let i = 0; i < suplentesRestantes && i < remainingCandidates.length; i++) {
+                const suplente = remainingCandidates[i];
+                if (!this.alternates.some(a => a.id === suplente.id)) {
+                    this.alternates.push(suplente);
+                }
+            }
+        }
+
+        // Eliminar ganadores y suplentes de la lista de participantes
+        const usedIds = new Set([...nuevosGanadores.map(w => w.id), ...this.alternates.map(a => a.id)]);
+        this.participants = this.participants.filter(p => !usedIds.has(p.id));
+
+        // Mostrar TODOS los ganadores en pantalla
+        const display = document.getElementById('sorteoDisplay');
+        let ganadoresHTML = nuevosGanadores.map(winner =>
+            `<div class="ganador" style="margin: 10px 0; font-size: 2.5rem;">${winner.name}</div>`
+        ).join('');
+
+        display.innerHTML = `
+        <div style="text-align: center;">
+            ${ganadoresHTML}
+        </div>
+    `;
+
+        document.getElementById('stopSorteoBtn').classList.add('hidden');
+        document.getElementById('progressBar').classList.add('hidden');
+
+        // Marcar que ya se seleccionaron todos
+        this.currentWinnerIndex = this.totalWinners;
+
+        // Mostrar resultados finales
+        setTimeout(() => {
+            this.showResults();
+            document.getElementById('newSorteoBtn').classList.remove('hidden');
+            document.getElementById('exportResults').classList.remove('hidden');
+            document.getElementById('addGanador').classList.remove('hidden');
+        }, 2000);
     }
 
     // Función para ejecutar la animación Cuenta Regresiva
@@ -568,7 +700,7 @@ class SorteoApp {
             } else {
                 clearInterval(interval);
                 progressFill.style.width = "100%";
-                this.finishSorteo();
+                this.finishSorteoMultiple();
             }
         }, 1000);
     }
@@ -576,14 +708,10 @@ class SorteoApp {
     // Función para ejecutar la animación Nombres Giratorios
     runSorteoAnimation() {
         const display = document.getElementById('sorteoDisplay');
-        const progressFill = document.getElementById('progressFill');
         const startTime = Date.now();
 
         this.sorteoInterval = setInterval(() => {
             const elapsed = Date.now() - startTime;
-            const progress = (elapsed / this.duration) * 100;
-
-            progressFill.style.width = `${Math.min(progress, 100)}%`;
 
             if (elapsed < this.duration) {
                 const randomName = this.currentNames[Math.floor(Math.random() * this.currentNames.length)];
@@ -593,7 +721,7 @@ class SorteoApp {
 
                 display.innerHTML = `<div class="nombres-rodando">${randomName.name}</div>`;
             } else {
-                this.finishSorteo(this.lastShownName); // 👈 PASAR EL GANADOR REAL
+                this.finishSorteo(this.lastShownName); // PASAR EL GANADOR REAL
             }
 
         }, 100);
@@ -690,7 +818,6 @@ class SorteoApp {
         clearInterval(this.sorteoInterval);
         this.isRunning = false;
 
-        // Build a list of available participants excluding already selected winners and alternates
         const alreadySelectedIds = new Set([
             ...this.winners.map(w => w.id),
             ...this.alternates.map(a => a.id)
@@ -698,38 +825,31 @@ class SorteoApp {
 
         const available = this.participants.filter(p => !alreadySelectedIds.has(p.id));
 
-        if (available.length === 0 && !winnerFromWheel) {
-            // No available participants
+        if (available.length === 0) {
             const displayEmpty = document.getElementById('sorteoDisplay');
             displayEmpty.innerHTML = `<div class="ganador">No hay participantes disponibles</div>`;
             document.getElementById('stopSorteoBtn').classList.add('hidden');
             document.getElementById('progressBar').classList.add('hidden');
-            // Mostrar Añadir ganador
             document.getElementById('addGanador').classList.remove('hidden');
-
             return;
         }
 
-        // El ganador SIEMPRE debe ser el que vino de la ruleta
+        //Si no vino ganador de la ruleta, elegir uno aleatorio
         let winner = winnerFromWheel;
-
-        // Seguridad extra: si por alguna razón no llegó, detenemos sin escoger otro
         if (!winner) {
-            console.error("ERROR: No se recibió ganador desde la ruleta.");
-            return;
+            winner = available[Math.floor(Math.random() * available.length)];
         }
-
 
         // Añadir ganador si no está ya en la lista
         if (!this.winners.some(w => w.id === winner.id)) {
             this.winners.push(winner);
         }
 
-        // 👇 Calcular cuántos suplentes quedan por asignar
+        // Calcular cuántos suplentes quedan por asignar
         const suplentesAsignados = this.alternates.length;
         const suplentesRestantes = Math.max(0, this.totalAlternates - suplentesAsignados);
 
-        // 👇 Si aún quedan suplentes por asignar, agregar hasta suplentesRestantes
+        // Si aún quedan suplentes por asignar, agregar hasta suplentesRestantes
         if (suplentesRestantes > 0) {
             // elegir suplentes desde los disponibles que no sean el ganador ni ya suplentes
             const remainingCandidates = this.participants.filter(p => p.id !== winner.id && !this.alternates.some(a => a.id === p.id) && !this.winners.some(w => w.id === p.id));
@@ -741,7 +861,7 @@ class SorteoApp {
             }
         }
 
-        // 👇 Eliminar el ganador y los suplentes asignados de la lista de participantes
+        // 👇Eliminar el ganador y los suplentes asignados de la lista de participantes
         const usedIds = new Set([winner.id, ...this.alternates.map(a => a.id)]);
         this.participants = this.participants.filter(p => !usedIds.has(p.id));
 
@@ -752,10 +872,10 @@ class SorteoApp {
         document.getElementById('stopSorteoBtn').classList.add('hidden');
         document.getElementById('progressBar').classList.add('hidden');
 
-        // 👇 Incrementar índice
+        // Incrementar índice
         this.currentWinnerIndex++;
 
-        // 👇 Mostrar resultados parciales
+        // Mostrar resultados parciales
         setTimeout(() => {
             this.showResults();
 
@@ -848,16 +968,56 @@ class SorteoApp {
 
     // Función para reiniciar el sorteo
     resetSorteo() {
+        // Guardar ganadores y suplentes del sorteo anterior
+        const previousWinnersIds = new Set([
+            ...this.winners.map(w => w.id),
+            ...this.alternates.map(a => a.id)
+        ]);
+
+        // Filtrar participantes: eliminar ganadores y suplentes anteriores
+        this.allParticipants = this.allParticipants.filter(p => !previousWinnersIds.has(p.id));
+        this.participants = [...this.allParticipants];
+
+        // Actualizar el textarea con los participantes restantes
+        const participantsInput = document.getElementById('participantsInput');
+        if (participantsInput && this.participants.length > 0) {
+            const maxLines = 3000;
+            const randomSelection = this.getRandomParticipants(Math.min(maxLines, this.participants.length));
+            this.shownParticipants = [...randomSelection];
+            participantsInput.value = randomSelection.map(p => p.name).join('\n');
+
+            // Actualizar resumen
+            const summary = document.getElementById('participantsSummary');
+            if (summary) {
+                summary.innerHTML = `
+                    Mostrando ${Math.min(maxLines, this.participants.length)} participantes (por optimización).
+                `;
+                summary.style.display = "block";
+            }
+        }
+
+        // Actualizar contador de participantes
+        const participantsCount = document.getElementById('participantsCount');
+        if (participantsCount) {
+            participantsCount.textContent = `${this.participants.length.toLocaleString()} participantes cargados`;
+        }
+
+        // Resetear estado del sorteo
         this.winners = [];
         this.alternates = [];
         this.isRunning = false;
         this.currentWinnerIndex = 0;
 
-        // Restaurar participantes originales
-        this.participants = [...this.allParticipants];
-
         clearInterval(this.sorteoInterval);
 
+        // Ocultar página de sorteo y mostrar configuración
+        document.getElementById('sorteoPage').classList.remove('show');
+        document.getElementById('mainPage').classList.remove('hidden');
+        document.getElementById('containerHelp').classList.remove('hidden');
+        document.getElementById('footerPage').classList.remove('hidden');
+        document.getElementById('redes').classList.remove('hidden');
+
+        // Resetear elementos de la página de sorteo
         document.getElementById('startSorteoBtn').classList.remove('hidden');
         document.getElementById('stopSorteoBtn').classList.add('hidden');
         document.getElementById('newSorteoBtn').classList.add('hidden');
@@ -876,16 +1036,26 @@ class SorteoApp {
         `;
 
         document.getElementById('progressFill').style.width = '0%';
+
+        // Abrir modal de configuración automáticamente
+        if (this.participants.length > 0) {
+            setTimeout(() => {
+                this.showConfigModal();
+            }, 300);
+        } else {
+            alert('No quedan participantes disponibles para un nuevo sorteo');
+        }
     }
 
-    // Función para exportar los resultados a un archivo de texto
+    // 👇 MODIFICACIÓN PRINCIPAL: Exportar con el total original de participantes
     exportResults() {
         if (this.winners.length === 0) return;
 
         let content = `RESULTADOS DEL SORTEO: ${this.sorteoTitle}\n`;
         content += '=' + '='.repeat(this.sorteoTitle.length + 25) + '\n\n';
         content += `Fecha: ${new Date().toLocaleString()}\n`;
-        content += `Total participantes: ${this.allParticipants.length}\n\n`;
+        content += `Total participantes: ${this.originalParticipantsCount.toLocaleString()}\n\n`;
+        //content += `Participantes restantes: ${this.participants.length.toLocaleString()}\n\n`;
 
         content += 'GANADORES:\n';
         content += '-----------\n';
@@ -904,12 +1074,6 @@ class SorteoApp {
                 content += `${index + 1}. ${alternate.name}\n`;
             });
         }
-
-        content += '\n\nTODOS LOS PARTICIPANTES:\n';
-        content += '------------------------\n';
-        this.allParticipants.forEach((participant, index) => {
-            content += `${index + 1}. ${participant.name}\n`;
-        });
 
         const blob = new Blob(['\uFEFF' + content], {
             type: 'text/plain;charset=utf-8-sig'
@@ -943,7 +1107,7 @@ class SorteoApp {
             ganadores: ganadores,
             codigo: this.generateSorteoCode(),
             fecha: new Date().toLocaleString(),
-            totalParticipantes: this.allParticipants.length,
+            totalParticipantes: this.originalParticipantsCount, // 👈 Usar el total original
             suplentes: this.alternates.map(alt => {
                 const parts = alt.name.split('\t');
                 return {

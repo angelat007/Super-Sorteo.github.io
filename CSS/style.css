@@ -668,11 +668,9 @@ p strong {
 }
 
 .sorteo-display {
-    background: var(--surface);
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 20px;
-    padding: 60px 20px;
+    padding: 40px 30px;
     text-align: center;
     min-height: 300px;
     display: flex;
@@ -682,12 +680,23 @@ p strong {
 }
 
 .nombres-rodando {
-    font-size: 3rem;
-    font-weight: bold;
-    color: var(--text);
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    box-shadow: 0 0 3px rgba(0, 0, 0, .1);
+    background-color: #FFF;
+    color: var(--green);
+    padding: 16px 10px;
+    width: 865px;
+    margin: 10px;
+    font-size: 2rem;
+    font-weight: bolder;
+    position: relative;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border: 2px solid rgb(0 0 0 / 5%);
+    box-shadow: 2px 2px 1px rgb(0 0 0 / 5%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     animation: pulse 0.5s infinite alternate;
-    margin: 20px 0;
 }
 
 @keyframes pulse {
@@ -698,26 +707,37 @@ p strong {
 
     100% {
         opacity: 1;
-        transform: scale(1.05);
+        transform: scale(1);
     }
 }
 
 .ganador {
-    font-size: 3.5rem;
-    font-weight: bold;
-    color: var(--success);
-    margin: 20px 0;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    box-shadow: 0 0 3px rgba(0, 0, 0, .1);
+    background-color: #FFF;
+    color: var(--green);
+    padding: 16px 10px;
+    width: 865px;
+    margin: 10px;
+    font-size: 2rem;
+    font-weight: bolder;
+    position: relative;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border: 2px solid rgb(0 0 0 / 5%);
+    box-shadow: 2px 2px 1px rgb(0 0 0 / 5%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     animation: ganadorGlow 2s infinite alternate;
 }
 
 @keyframes ganadorGlow {
     0% {
-        text-shadow: 2px 2px 4px rgba(16, 185, 129, 0.5);
+        text-shadow: 2px 2px 4px rgba(16, 185, 129, 0.2);
     }
 
     100% {
-        text-shadow: 2px 2px 20px rgba(16, 185, 129, 0.8);
+        text-shadow: 2px 2px 20px rgba(16, 185, 129, 0.5);
     }
 }
 
@@ -762,25 +782,91 @@ p strong {
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 20px;
-    padding: 30px;
+    padding: 40px;
     margin-top: 30px;
 }
 
 .resultados h2 {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 40px;
     color: var(--success);
+    font-size: 2rem;
+}
+
+#resultadosList {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 700px;
+    margin: 0 auto;
 }
 
 .resultado-item {
-    padding: 20px;
-    margin: 15px 0;
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    border-radius: 12px;
+    padding: 25px 30px;
+    background: white;
+    border: 2px solid #e5e7eb;
+    border-radius: 16px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    gap: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.resultado-item:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.resultado-item.ganador {
+    border-left: 6px solid var(--success);
+    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.resultado-item.suplente {
+    border-left: 6px solid var(--warning);
+    background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+}
+
+.resultado-numero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    background: var(--success);
+    color: white;
+    border-radius: 12px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+.resultado-item.suplente .resultado-numero {
+    background: var(--warning);
+}
+
+.resultado-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resultado-nombre {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text);
+    word-break: break-word;
+}
+
+.resultado-cedula {
+    font-size: 1rem;
+    color: var(--text-muted);
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
 }
 
 .resultado-suplente {
@@ -789,6 +875,8 @@ p strong {
 }
 
 .premio-tag {
+    margin-left: auto;
+    white-space: nowrap;
     background: linear-gradient(90deg, var(--premio1), var(--premio2), var(--premio3));
     color: white;
     padding: 6px 15px;
@@ -1130,6 +1218,68 @@ canvas#fortuneWheel {
     }
 }
 
+/*seccion de redes */
+
+.redes-section {
+    width: 100%;
+    padding: 3rem 0;
+    text-align: center;
+    margin-top: 40px;
+}
+
+.redes-title {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 2rem;
+}
+
+.redes-container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.redes-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 180px;
+    padding: 25px;
+    border-radius: 15px;
+    text-decoration: none;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: white;
+    transition: transform .25s ease, box-shadow .25s ease;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+}
+
+.redes-card i {
+    font-size: 6rem;
+}
+
+/* COLORES */
+.instagram {
+    background: #E1306C;
+}
+
+.whatsapp {
+    background: #25D366;
+}
+
+.facebook {
+    background: #1877F2;
+}
+
+/* ANIMACIÓN */
+.redes-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+}
+
+
 /*boton ver mas +100*/
 .verMas {
     background: rgba(0, 0, 0, 0.05);
@@ -1188,6 +1338,7 @@ canvas#fortuneWheel {
 
 [data-theme="dark"] .resultado-item {
     background: var(--surface);
+    border: 1px solid rgba(240, 246, 252, 0.1);
 }
 
 [data-theme="dark"] h1 {
@@ -1197,10 +1348,20 @@ canvas#fortuneWheel {
     background-clip: text;
 }
 
+[data-theme="dark"] .redes-card i  {
+    color: rgba(22, 27, 34, 0.95);
+}
+
+[data-theme="dark"] .nombres-rodando {
+    background-color: var(--bg-soft);
+    color: var(--green);
+    border: 1px solid rgba(240, 246, 252, 0.1);
+}
+
 /* IMPORT SECTION */
 [data-theme="dark"] .import-section {
-    background: var(--surface);
-    border: 1px solid rgba(240, 246, 252, 0.1);
+    background: none;
+    border: none;
 }
 
 /*BOTON VER MAS*/
@@ -1270,6 +1431,10 @@ canvas#fortuneWheel {
     color: var(--text);
 }
 
+[data-theme="dark"] .ganador {
+    background-color: var(--bg-soft);
+    color: var(--green);
+}
 
 [data-theme="dark"] .modal-field input:focus {
     border-color: var(--brand);
