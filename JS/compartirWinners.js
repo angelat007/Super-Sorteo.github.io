@@ -1,3 +1,34 @@
+// Escapa texto para mostrarlo de forma segura dentro de HTML
+function escapeHTML(texto) {
+    return String(texto)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+// Reduce la fuente (hasta minSize) y, si todavía no cabe, recorta el texto con "..."
+function fitText(ctx, text, maxWidth, fontSize, minSize, weight = 'bold') {
+    let size = fontSize;
+    ctx.font = `${weight} ${size}px Arial`;
+
+    while (ctx.measureText(text).width > maxWidth && size > minSize) {
+        size -= 2;
+        ctx.font = `${weight} ${size}px Arial`;
+    }
+
+    let out = text;
+    if (ctx.measureText(out).width > maxWidth) {
+        while (out.length > 0 && ctx.measureText(out + '...').width > maxWidth) {
+            out = out.slice(0, -1);
+        }
+        out += '...';
+    }
+
+    return { text: out, size };
+}
+
 let canvas = document.getElementById('hiddenCanvas');
 let ctx = canvas.getContext('2d');
 
@@ -12,10 +43,18 @@ let sorteoData = {
     ],
 };
 
+const DEFAULT_LOGO = "MEDIA/Logo-Normal.webp";
+
 let businessLogo = new Image();
-businessLogo.src = "MEDIA/Medio-logo.webp";
 
 let logoLoaded = false;
+
+// Si el logo personalizado no se puede cargar, usar el logo por defecto
+businessLogo.onerror = () => {
+    if (!businessLogo.src.endsWith(DEFAULT_LOGO)) {
+        businessLogo.src = DEFAULT_LOGO;
+    }
+};
 
 businessLogo.onload = () => {
     logoLoaded = true;
@@ -54,15 +93,19 @@ function updateSorteoDetails() {
     const winnersList = document.getElementById('winnersList');
     winnersList.innerHTML = sorteoData.ganadores.map((ganador, index) => {
         const codigoHTML = ganador.codigo ? 
-            `<span style="color: #666; font-size: 0.85em; display: block; margin-top: 2px;">${ganador.codigo}</span>` : 
+            `<span style="color: #666; font-size: 0.85em; display: block; margin-top: 2px;">${escapeHTML(ganador.codigo)}</span>` : 
+            '';
+        const premioHTML = ganador.premio ? 
+            `<span style="color: #666; font-size: 0.85em; display: block; margin-top: 2px;">Premio: ${escapeHTML(ganador.premio)}</span>` : 
             '';
         
         return `
             <li class="winner-item">
                 <span class="winner-number">${index + 1}.</span>
                 <span class="winner-name">
-                    ${ganador.nombre}
+                    ${escapeHTML(ganador.nombre)}
                     ${codigoHTML}
+                    ${premioHTML}
                 </span>
             </li>
         `;
@@ -101,11 +144,12 @@ function generateImage() {
         ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // Título del sorteo
+    // Título del sorteo (si es muy largo se reduce o se recorta para que no se salga de la imagen)
     ctx.fillStyle = 'white';
-    ctx.font = `bold ${config.titleSize}px Arial`;
     ctx.textAlign = 'center';
-    ctx.fillText(sorteoData.titulo, canvas.width / 2, config.titleY);
+    const tituloAjustado = fitText(ctx, String(sorteoData.titulo || ''), canvas.width - 160, config.titleSize, 30);
+    ctx.font = `bold ${tituloAjustado.size}px Arial`;
+    ctx.fillText(tituloAjustado.text, canvas.width / 2, config.titleY);
 
     // Estrellas decorativas alrededor del título
     drawHeaderStars(ctx, config);
@@ -146,21 +190,18 @@ function generateImage() {
     ctx.shadowColor = 'transparent';
 
     // ====== DIBUJAR LOGO ======
-    const logoSize = boxHeight * 0.55;
-    const logoX = boxX + 40;
-    const logoY = boxY + (boxHeight - logoSize) / 2;
+    // El logo es horizontal y ya incluye el nombre: se centra en la caja respetando su proporción
+    const maxLogoW = boxWidth - 100;
+    const maxLogoH = boxHeight * 0.7;
+    const logoScale = Math.min(maxLogoW / businessLogo.width, maxLogoH / businessLogo.height);
+    const logoW = businessLogo.width * logoScale;
+    const logoH = businessLogo.height * logoScale;
+    const logoX = boxX + (boxWidth - logoW) / 2;
+    const logoY = boxY + (boxHeight - logoH) / 2;
 
-    ctx.drawImage(businessLogo, logoX, logoY, logoSize, logoSize);
-
-    // ====== TEXTO ======
-    ctx.fillStyle = '#333';
-    ctx.font = `bold ${config.footerFontSize + 12}px Arial`;
-    ctx.textAlign = 'left';
-
-    const textX = logoX + logoSize + 40;
-    const textY = boxY + boxHeight * 0.58;
-
-    ctx.fillText("Super Plaza Venezuela", textX, textY);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(businessLogo, logoX, logoY, logoW, logoH);
 
 
     const dataURL = canvas.toDataURL('image/jpeg', 0.95);
@@ -251,6 +292,30 @@ function drawWinnerItem(ctx, ganador, config, centerX, yPosition, itemWidth) {
         const codigoY = nameY + codigoFontSize + 8;
         ctx.fillText(ganador.codigo, textX, codigoY);
     }
+
+    // PREMIO (en una etiqueta debajo del código o del nombre)
+    if (ganador.premio && String(ganador.premio).trim() !== '') {
+        const premioFontSize = Math.round(config.winnerFontSize * 0.8);
+        const hasCodigo = ganador.codigo && ganador.codigo.trim() !== '';
+        const baseY = hasCodigo
+            ? nameY + Math.round(config.winnerFontSize * 0.9) + 8
+            : nameY;
+        const premioY = baseY + premioFontSize + 30;
+
+        const premio = fitText(ctx, 'Premio: ' + String(ganador.premio).trim(), maxWidth - 30, premioFontSize, 18, '600');
+        const premioWidth = ctx.measureText(premio.text).width;
+
+        // Etiqueta semitransparente para que se lea sobre cualquier fondo
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.roundRect(textX - 14, premioY - premio.size - 6, premioWidth + 28, premio.size + 22, 16);
+        ctx.fill();
+
+        ctx.fillStyle = 'white';
+        ctx.font = `600 ${premio.size}px Arial`;
+        ctx.textAlign = 'left';
+        ctx.fillText(premio.text, textX, premioY);
+    }
 }
 
 function calculateLayout(numGanadores, useDoubleColumn) {
@@ -286,6 +351,7 @@ function calculateLayout(numGanadores, useDoubleColumn) {
     const rowsNeeded = useDoubleColumn ? Math.ceil(numGanadores / 2) : numGanadores;
     const totalWinnersHeight = rowsNeeded * itemSpacing;
     const footerSpace = 220;
+
     const calculatedHeight = winnersStartY + totalWinnersHeight + footerSpace;
     const canvasHeight = Math.max(1920, calculatedHeight);
 
@@ -413,4 +479,8 @@ document.getElementById('backgroundUpload').addEventListener('change', handleBac
 document.getElementById('randomBtn').addEventListener('click', randomizeBackground);
 
 loadSorteoData();
+
+// Logo del pie de la imagen: el personalizado (si se subió uno) o el logo por defecto
+businessLogo.src = sorteoData.logo || DEFAULT_LOGO;
+
 generateImage();

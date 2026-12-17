@@ -5,22 +5,25 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!--logo-->
-    <link rel="shortcut icon" href="MEDIA/Medio-logo.webp" type="image/x-icon">
+    <link rel="icon" href="MEDIA/Favicon.png" type="image/png">
     <!--style-->
     <link rel="stylesheet" href="CSS/style.css">
     <!--liks utiles-->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    <title>Super Plaza Venezuela Sorteo</title>
+    <title>Rifaíto</title>
 </head>
 
 <body>
     <!--Barra de navegacion-->
     <header class="navbar">
-        <a><img id="logoPrincipal" class="logo" src="MEDIA/Log-super-plaza-venezuela_2.webp" width="200px"
-                alt="SUPER PLAZA VENEZUELA"></a>
+        <a><img id="logoPrincipal" class="logo" src="MEDIA/Logo-Normal.webp" width="230" height="51"
+                alt="Rifaíto"></a>
         <div class="acciones">
             <a class="ingresar" href="numberAleatorio.html" target="_blank">
                 <i class="fa-solid fa-shuffle"></i> Números Aleatorios
+            </a>
+            <a class="ingresar" href="#" id="historialBtn" role="button">
+                <i class="fa-solid fa-clock-rotate-left"></i> Historial
             </a>
             <a class="ingresar" href="#containerHelp">
                 <i class="fa-solid fa-circle-question"></i> Ayuda
@@ -40,7 +43,7 @@
             <header class="header">
                 <div class="logo" id="logoContainer">
                     <div class="logo-placeholder">
-                        <img id="logoBody" src="MEDIA/Log-super-plaza-venezuela_2.webp" alt="">
+                        <img id="logoBody" src="MEDIA/Logo-Normal.webp" width="340" height="76" alt="Rifaíto">
                     </div>
                 </div>
                 <h1 class="h1v"><i class="fa-solid fa-gift"></i> Sorteo por Nombres al Azar</h1>
@@ -178,15 +181,10 @@
                 </div>
             </div>
 
-            <div class="modal-field">
-                <label><i class="fa-solid fa-user-shield"></i> # Suplentes</label>
-                <div class="number-field">
-                    <input type="number" id="alternatesCount" value="0" min="0">
-                    <div class="number-spinners">
-                        <button type="button" class="spinner-btn" onclick="changeValue('alternatesCount', 1)">▲</button>
-                        <button type="button" class="spinner-btn"
-                            onclick="changeValue('alternatesCount', -1)">▼</button>
-                    </div>
+            <div class="modal-field toggle-field">
+                <label><i class="fa-solid fa-user-shield"></i> Suplentes (1 por ganador)</label>
+                <div class="toggle-switch" id="alternatesToggle" onclick="toggleAlternates()">
+                    <div class="toggle-slider"></div>
                 </div>
             </div>
 
@@ -228,9 +226,12 @@
             <div class="color-logo-row">
                 <div class="logo-field">
                     <label><i class="fa-solid fa-image"></i> Logo</label>
-                    <button class="logo-upload">
-                        <i class="fa-solid fa-upload"></i> Subir
+                    <button type="button" class="logo-upload">
+                        <i class="fa-solid fa-upload"></i> <span id="logoUploadText">Subir</span>
                         <input type="file" id="logoInput" accept="image/*">
+                    </button>
+                    <button type="button" class="logo-remove" id="removeLogoBtn" style="display: none;">
+                        <i class="fa-solid fa-trash"></i> Quitar logo
                     </button>
                 </div>
             </div>
@@ -250,7 +251,7 @@
 
         <div class="container">
             <div class="sorteo-header">
-                <img id="logo-cargado" class="logo" src="MEDIA/Log-super-plaza-venezuela_2.webp">
+                <img id="logo-cargado" class="logo" src="MEDIA/Logo-Normal.webp" width="300" height="67" alt="Rifaíto">
                 <h1 class="sorteo-title" id="sorteoTitleDisplay"><i class="fa-solid fa-gift"></i> Mi Sorteo</h1>
                 <p class="participants-count" id="participantsCount"><i class="fa-solid fa-users"></i> 0 participantes
                     cargados</p>
@@ -328,15 +329,71 @@
         </div>
     </div>
 
+    <!-- Ventana con los datos de un ganador o suplente -->
+    <div id="detalleModal" class="modal-premio">
+        <div class="modal-detalle-content">
+            <button type="button" class="modal-cerrar" id="detalleCerrar" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="detalle-emoji">🥳</div>
+            <h3 id="detalleNombre"></h3>
+            <p class="detalle-sub" id="detalleCodigo"></p>
+            <div class="detalle-extra" id="detalleExtra"></div>
+            <button type="button" class="btn-reemplazar" id="detalleReemplazar">
+                <i class="fa-solid fa-ban"></i> Reemplazar
+            </button>
+        </div>
+    </div>
+
+    <!-- Ventana para confirmar el reemplazo -->
+    <div id="reemplazarModal" class="modal-premio">
+        <div class="modal-detalle-content modal-reemplazar-content">
+            <button type="button" class="modal-cerrar" id="reemplazarCerrar" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3>Reemplazar</h3>
+            <p id="reemplazarTexto"></p>
+            <p class="reemplazar-nota" id="reemplazarNota"></p>
+            <textarea id="reemplazarMotivo" placeholder="Motivo de Reemplazo"></textarea>
+            <button type="button" class="btn-reemplazar" id="reemplazarConfirmar">Eliminar</button>
+            <button type="button" class="btn-cancelar-modal" id="reemplazarCancelar">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- Historial de sorteos -->
+    <div id="historialModal" class="modal-premio">
+        <div class="modal-detalle-content modal-historial-content">
+            <button type="button" class="modal-cerrar" id="historialCerrar" aria-label="Cerrar">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 id="historialTitulo">Historial de sorteos</h3>
+            <div id="historialContenido"></div>
+        </div>
+    </div>
+
     <!--scrips-->
     <script src="JS/script.js"></script>
+    <script src="JS/historial.js"></script>
     <!--Dark mode-->
     <script>
         console.log("Tema actual: light");
         const toggleBtn = document.getElementById("darkModeToggle");
         const body = document.body;
-        const logoPrincipal = document.getElementById("logoPrincipal");
-        const logoSorteo = document.getElementById("logo-cargado");
+
+        // Logos según el tema: Normal (texto negro) sobre fondo claro, Blanco (texto blanco) sobre fondo oscuro
+        const LOGO_CLARO = "MEDIA/Logo-Normal.webp";
+        const LOGO_OSCURO = "MEDIA/Logo-Blanco.webp";
+        const LOGO_IDS = ["logoPrincipal", "logoBody", "logo-cargado"];
+
+        function aplicarLogos(tema) {
+            const ruta = tema === "dark" ? LOGO_OSCURO : LOGO_CLARO;
+            LOGO_IDS.forEach(id => {
+                // Si se subió un logo personalizado, no se reemplaza en la pantalla del sorteo
+                if (id === "logo-cargado" && window.app && window.app.customLogo) return;
+                const img = document.getElementById(id);
+                if (img) img.src = ruta;
+            });
+        }
 
         // Crea el ícono dentro del botón
         const icon = document.createElement("i");
@@ -346,8 +403,7 @@
         // estado inicial
         if (!body.getAttribute("data-theme")) {
             body.setAttribute("data-theme", "light");
-            logoPrincipal.src = "MEDIA/Log-super-plaza-venezuela_2.webp"; // logo normal
-            logoSorteo.src = "MEDIA/Log-super-plaza-venezuela_2.webp"; // logo normal
+            aplicarLogos("light");
         }
 
         toggleBtn.addEventListener("click", () => {
@@ -362,14 +418,7 @@
                 icon.classList.replace("fa-moon", "fa-sun");
 
                 // logo blanco
-                logoPrincipal.src = "MEDIA/logo-blanco.webp";
-                if (typeof logoBody !== "undefined") {
-                    logoBody.src = "MEDIA/logo-blanco.webp";
-                }
-
-                if (typeof logoSorteo !== "undefined") {
-                    logoSorteo.src = "MEDIA/logo-blanco.webp";
-                }
+                aplicarLogos("dark");
             } else {
                 console.log("Tema actual: light");
 
@@ -379,15 +428,7 @@
                 icon.classList.replace("fa-sun", "fa-moon");
 
                 // logo normal
-                logoPrincipal.src = "MEDIA/Log-super-plaza-venezuela_2.webp";
-                if (typeof logoBody !== "undefined") {
-                    logoBody.src = "MEDIA/Log-super-plaza-venezuela_2.webp";
-                }
-
-                logoSorteo.src = "MEDIA/Log-super-plaza-venezuela_2.webp";
-                if (typeof logoSorteo !== "undefined") {
-                    logoSorteo.src = "MEDIA/Log-super-plaza-venezuela_2.webp";
-                }
+                aplicarLogos("light");
             }
         });
     </script>

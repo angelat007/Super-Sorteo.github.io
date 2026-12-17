@@ -163,14 +163,30 @@ body {
 
 .logo img {
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
+    height: auto;
+    object-fit: contain;
 }
 
 .logo-placeholder {
+    width: 100%;
     color: white;
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* Logo horizontal (Rifaíto): tamaño según la ubicación */
+.navbar .logo {
+    width: 230px;
+    margin: 0;
+}
+
+#logoContainer {
+    width: min(340px, 85%);
+}
+
+.sorteo-header .logo {
+    width: min(300px, 85%);
+    max-height: 110px;
+    object-fit: contain;
 }
 
 .h1v {
@@ -557,6 +573,20 @@ p strong {
     width: 100%;
     height: 100%;
     cursor: pointer;
+}
+
+.logo-remove {
+    margin-top: 8px;
+    background: none;
+    border: none;
+    color: var(--danger);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.logo-remove:hover {
+    text-decoration: underline;
 }
 
 /*mensaje de importacion*/
@@ -1014,23 +1044,70 @@ p strong {
 .ruleta-container {
     position: relative;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    margin: 20px auto;
+    width: 100%;
+    margin: 10px auto;
 }
 
-.wheel-pointer {
+.ruleta-wrap {
+    position: relative;
+    width: min(660px, 100%);
+    margin: 0 auto;
+}
+
+/* Escenario de la ruleta: 3 capas apiladas (fondo, rueda que gira y frente con círculo central y flecha) */
+.ruleta-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 660 / 620;
+}
+
+.ruleta-capa {
     position: absolute;
-    top: 10px;
-    font-size: 24px;
-    color: #ffcc00;
-    z-index: 10;
-    text-shadow: 0 0 5px #000;
+    display: block;
 }
 
+.ruleta-fondo,
+.ruleta-frente {
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* La rueda gira con una transformación CSS: la hace el navegador en su capa de gráficos, sin trabar la página */
 canvas#fortuneWheel {
-    border-radius: 50%;
-    box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    outline: none;
+    touch-action: manipulation;
+    will-change: transform;
+}
+
+.ruleta-stage:has(#fortuneWheel:focus-visible) {
+    outline: 3px solid var(--green);
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+
+/* Texto sobre la rueda antes de girar (centrado en la rueda, no en el dibujo completo) */
+.ruleta-hint {
+    position: absolute;
+    left: 47%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 72%;
+    text-align: center;
+    font-family: Arial, sans-serif;
+    font-size: clamp(22px, 4.6vw, 44px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: #ffffff;
+    text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 3px 8px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    user-select: none;
 }
 
 .resultado-item {
@@ -1534,6 +1611,10 @@ canvas#fortuneWheel {
 
 /* Responsive */
 @media (max-width: 768px) {
+    .navbar .logo {
+        width: 160px;
+    }
+
     .container {
         padding: 10px;
     }
@@ -1573,5 +1654,555 @@ canvas#fortuneWheel {
 
     h1 {
         font-size: 2rem;
+    }
+}
+
+/* ===== Ganadores y suplentes: clic para ver los datos y reemplazar ===== */
+.resultado-clickable {
+    cursor: pointer;
+}
+
+.resultado-clickable:focus-visible {
+    outline: 3px solid var(--green);
+    outline-offset: 2px;
+}
+
+.resultado-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.resultado-chevron {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    opacity: 0.7;
+    flex-shrink: 0;
+}
+
+.modal-detalle-content {
+    position: relative;
+    background: var(--bg);
+    color: var(--text);
+    width: min(420px, 92vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px 24px 24px;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    animation: popup 0.25s ease;
+}
+
+.modal-detalle-content h3 {
+    margin: 6px 0;
+    font-size: 1.5rem;
+    word-break: break-word;
+}
+
+.modal-cerrar {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 1.4rem;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.modal-cerrar:hover {
+    color: var(--text);
+}
+
+.detalle-emoji {
+    font-size: 5rem;
+    line-height: 1;
+    margin-bottom: 10px;
+}
+
+.detalle-sub {
+    color: var(--text-muted);
+    margin: 4px 0;
+    word-break: break-word;
+}
+
+.detalle-extra {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    word-break: break-word;
+}
+
+.btn-reemplazar {
+    width: 100%;
+    margin-top: 22px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--danger);
+    color: white;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.btn-reemplazar:hover {
+    filter: brightness(0.92);
+}
+
+.btn-reemplazar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    filter: none;
+}
+
+.btn-cancelar-modal {
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: #d1d5db;
+    color: #111827;
+    font-size: 1.05rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-cancelar-modal:hover {
+    filter: brightness(0.95);
+}
+
+.modal-reemplazar-content {
+    text-align: left;
+}
+
+.modal-reemplazar-content h3 {
+    text-align: center;
+    margin-bottom: 14px;
+}
+
+.modal-reemplazar-content textarea {
+    width: 100%;
+    min-height: 90px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    resize: vertical;
+}
+
+.reemplazar-nota {
+    margin-top: 10px;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.reemplazar-nota.error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+[data-theme="dark"] .btn-cancelar-modal {
+    background: #30363d;
+    color: var(--text);
+}
+
+[data-theme="dark"] .modal-reemplazar-content textarea {
+    border-color: rgba(240, 246, 252, 0.2);
+}
+
+/* ===== Confeti al ver los resultados ===== */
+.confetti-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 4000;
+}
+
+.confetti-piece {
+    position: absolute;
+    top: -20px;
+    opacity: 0;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate3d(var(--drift, 0px), 110vh, 0) rotate(var(--spin, 720deg));
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confetti-layer {
+        display: none;
+    }
+}
+
+/* ===== Historial de sorteos ===== */
+.modal-historial-content {
+    width: min(720px, 94vw);
+    text-align: left;
+}
+
+.modal-historial-content > h3 {
+    text-align: center;
+    margin: 0 28px 14px;
+}
+
+.modal-historial-content h4 {
+    margin: 20px 0 8px;
+    font-size: 1.05rem;
+}
+
+.historial-nota {
+    margin: 8px 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.historial-error {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.historial-vacio {
+    text-align: center;
+    margin: 28px 0;
+    color: var(--text-muted);
+}
+
+.historial-lista,
+.historial-personas,
+.historial-reemplazos {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.historial-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 8px 0;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.historial-item:hover,
+.historial-item:focus-visible {
+    background: rgba(128, 128, 128, 0.1);
+    outline: none;
+}
+
+.historial-item-info {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+}
+
+.historial-sub {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.historial-sub-inline {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.historial-estado {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.historial-estado.completo {
+    background: rgba(16, 185, 129, 0.15);
+    color: #059669;
+}
+
+.historial-estado.en-curso {
+    background: rgba(245, 158, 11, 0.18);
+    color: #b45309;
+}
+
+.historial-volver {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.95rem;
+    padding: 0;
+    margin-bottom: 12px;
+}
+
+.historial-volver:hover {
+    color: var(--text);
+}
+
+.historial-resumen {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 10px;
+}
+
+.historial-resumen span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.historial-resumen strong {
+    word-break: break-word;
+    font-size: 0.95rem;
+}
+
+.historial-persona {
+    padding: 8px 12px;
+    margin: 6px 0;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.08);
+    word-break: break-word;
+}
+
+.historial-persona.con-cedula {
+    cursor: pointer;
+}
+
+.historial-persona.con-cedula:hover {
+    background: rgba(128, 128, 128, 0.16);
+}
+
+.historial-cedula {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+.historial-cedula[hidden] {
+    display: none;
+}
+
+.historial-etiqueta {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(158, 62, 247, 0.15);
+    color: #7c3aed;
+    margin-left: 4px;
+}
+
+.historial-reemplazos li {
+    padding: 10px 12px;
+    margin: 6px 0;
+    border-left: 3px solid var(--danger);
+    background: rgba(128, 128, 128, 0.08);
+    border-radius: 6px;
+    word-break: break-word;
+}
+
+.historial-motivo {
+    font-size: 0.9rem;
+    margin-top: 2px;
+}
+
+.historial-buscar {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+}
+
+.historial-acciones {
+    margin-top: 16px;
+}
+
+.historial-acciones .btn-reemplazar {
+    margin-top: 10px;
+}
+
+.historial-btn-neutro {
+    background: #4b5563;
+}
+
+[data-theme="dark"] .historial-buscar {
+    border-color: rgba(240, 246, 252, 0.2);
+}
+
+[data-theme="dark"] .historial-etiqueta {
+    color: #c4b5fd;
+}
+
+/* Botón de sonido de la ruleta */
+.ruleta-sonido {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.ruleta-sonido:hover {
+    filter: brightness(0.95);
+}
+
+.ruleta-sonido.silenciado {
+    color: var(--danger);
+}
+
+/* Aviso cuando el navegador bloquea el sonido */
+.ruleta-sonido-ayuda {
+    position: absolute;
+    top: 56px;
+    right: 6px;
+    z-index: 5;
+    max-width: 210px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.3;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.ruleta-sonido-ayuda[hidden] {
+    display: none;
+}
+
+/* ===== Ganador de la ruleta: tarjeta animada sobre la rueda ===== */
+.ruleta-ganador {
+    position: absolute;
+    left: 47%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 6;
+    width: min(78%, 440px);
+    padding: 20px 22px 24px;
+    text-align: center;
+    background: #ffffff;
+    color: #111827;
+    border: 3px solid #facc15;
+    border-radius: 22px;
+    pointer-events: none;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(250, 204, 21, 0.7);
+    animation: ruletaGanadorEntrada 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both,
+               ruletaGanadorBrillo 1.2s ease-out 0.5s 2;
+}
+
+.ruleta-ganador-icono {
+    font-size: clamp(36px, 8vw, 64px);
+    line-height: 1;
+    animation: ruletaTrofeo 0.9s ease-in-out 0.35s 2;
+}
+
+.ruleta-ganador-etiqueta {
+    margin-top: 6px;
+    font-size: clamp(14px, 2.6vw, 18px);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #b45309;
+}
+
+.ruleta-ganador-nombre {
+    margin-top: 4px;
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 800;
+    line-height: 1.15;
+    word-break: break-word;
+}
+
+.ruleta-nota {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+}
+
+@keyframes ruletaGanadorEntrada {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.3) rotate(-6deg);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    }
+}
+
+@keyframes ruletaGanadorBrillo {
+    0% {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(250, 204, 21, 0.7);
+    }
+
+    100% {
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35), 0 0 0 36px rgba(250, 204, 21, 0);
+    }
+}
+
+@keyframes ruletaTrofeo {
+    0%, 100% {
+        transform: translateY(0) rotate(0deg);
+    }
+
+    30% {
+        transform: translateY(-10px) rotate(-8deg);
+    }
+
+    60% {
+        transform: translateY(0) rotate(8deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ruleta-ganador,
+    .ruleta-ganador-icono {
+        animation: none;
     }
 }

@@ -49,45 +49,99 @@ function setupPresetButtons() {
     });
 }
 
-// Realizar el sorteo
-function realizarSorteo() {
+// Aleatoriedad segura: número decimal en [0, 1) de 53 bits con el generador del navegador
+function secureRandom() {
+    if (window.crypto && window.crypto.getRandomValues) {
+        const a = new Uint32Array(2);
+        window.crypto.getRandomValues(a);
+        return ((a[0] >>> 5) * 67108864 + (a[1] >>> 6)) / 9007199254740992;
+    }
+    return Math.random();
+}
+
+// Entero aleatorio en [0, max)
+function secureInt(max) {
+    return Math.floor(secureRandom() * max);
+}
+
+// Máximo de números que se pueden generar en un solo sorteo
+const MAX_CANTIDAD = 10000;
+
+// Lee y valida la configuración. Si algo está mal avisa y devuelve null.
+function leerConfiguracion() {
     const titulo = document.getElementById("TituloSorteo").value.trim();
-    const min = parseInt(document.getElementById("minNumero").value, 10);
-    const max = parseInt(document.getElementById("maxNumero").value, 10);
-    const count = parseInt(document.getElementById("cantidadNumeros").value, 10);
+    const minTexto = document.getElementById("minNumero").value.trim();
+    const maxTexto = document.getElementById("maxNumero").value.trim();
+    const countTexto = document.getElementById("cantidadNumeros").value.trim();
     const unique = document.getElementById("unicos").checked;
 
-    // Validaciones
-    if (min >= max) {
-        alert("El número mínimo debe ser menor que el número máximo.");
-        return;
+    const min = Number(minTexto);
+    const max = Number(maxTexto);
+    const count = Number(countTexto);
+
+    if (minTexto === "" || maxTexto === "" || !Number.isSafeInteger(min) || !Number.isSafeInteger(max)) {
+        alert("Escribe el número mínimo y el máximo (números enteros).");
+        return null;
     }
 
-    if (count < 1) {
+    if (min >= max) {
+        alert("El número mínimo debe ser menor que el número máximo.");
+        return null;
+    }
+
+    if (countTexto === "" || !Number.isInteger(count) || count < 1) {
         alert("Debe generar al menos 1 número.");
-        return;
+        return null;
+    }
+
+    if (count > MAX_CANTIDAD) {
+        alert("Puedes generar hasta " + MAX_CANTIDAD.toLocaleString() + " números por sorteo.");
+        return null;
     }
 
     const range = max - min + 1;
-    if (unique && count > range) {
-        alert("No se pueden generar tantos números únicos en el rango especificado.");
-        return;
+    if (!Number.isSafeInteger(range)) {
+        alert("El rango de números es demasiado grande.");
+        return null;
     }
 
-    // Generar números
-    const nums = new Set();
-    const arr = [];
-    while (arr.length < count) {
-        const num = Math.floor(Math.random() * range) + min;
-        if (unique) {
-            if (!nums.has(num)) {
-                nums.add(num);
-                arr.push(num);
-            }
-        } else {
-            arr.push(num);
-        }
+    if (unique && count > range) {
+        alert("No se pueden generar tantos números únicos en el rango especificado.");
+        return null;
     }
+
+    return { titulo, min, max, count, unique, range };
+}
+
+// Genera los números. Los únicos usan una mezcla parcial (Fisher-Yates), que siempre termina.
+function generarNumerosAleatorios(min, range, count, unique) {
+    const arr = [];
+
+    if (!unique) {
+        for (let i = 0; i < count; i++) {
+            arr.push(min + secureInt(range));
+        }
+        return arr;
+    }
+
+    const cambios = new Map();
+    for (let i = 0; i < count; i++) {
+        const j = i + secureInt(range - i);
+        const valorJ = cambios.has(j) ? cambios.get(j) : j;
+        const valorI = cambios.has(i) ? cambios.get(i) : i;
+        cambios.set(j, valorI);
+        arr.push(min + valorJ);
+    }
+    return arr;
+}
+
+// Realizar el sorteo
+function realizarSorteo() {
+    const config = leerConfiguracion();
+    if (!config) return;
+
+    const titulo = config.titulo;
+    const arr = generarNumerosAleatorios(config.min, config.range, config.count, config.unique);
 
     // Mostrar resultados en la misma página
     localStorage.setItem("numerosSorteados", JSON.stringify(arr));
@@ -222,42 +276,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Botón para recargar (tirar otros números)
 document.getElementById("recargar").addEventListener("click", () => {
-    // Obtener los valores actuales de la configuración
-    const titulo = document.getElementById("TituloSorteo").value.trim();
-    const min = parseInt(document.getElementById("minNumero").value, 10);
-    const max = parseInt(document.getElementById("maxNumero").value, 10);
-    const count = parseInt(document.getElementById("cantidadNumeros").value, 10);
-    const unique = document.getElementById("unicos").checked;
+    // Obtener y validar los valores actuales de la configuración
+    const config = leerConfiguracion();
+    if (!config) return;
 
-    // Validaciones básicas
-    if (min >= max) {
-        alert("El número mínimo debe ser menor que el número máximo.");
-        return;
-    }
-    if (count < 1) {
-        alert("Debe generar al menos 1 número.");
-        return;
-    }
-    const range = max - min + 1;
-    if (unique && count > range) {
-        alert("No se pueden generar tantos números únicos en el rango especificado.");
-        return;
-    }
+    const titulo = config.titulo;
 
     // Generar nuevos números
-    const nums = new Set();
-    const arr = [];
-    while (arr.length < count) {
-        const num = Math.floor(Math.random() * range) + min;
-        if (unique) {
-            if (!nums.has(num)) {
-                nums.add(num);
-                arr.push(num);
-            }
-        } else {
-            arr.push(num);
-        }
-    }
+    const arr = generarNumerosAleatorios(config.min, config.range, config.count, config.unique);
 
     // Guardar nuevos números y actualizar interfaz
     localStorage.setItem("numerosSorteados", JSON.stringify(arr));
